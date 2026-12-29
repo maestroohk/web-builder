@@ -1,0 +1,20 @@
+<div class="field" role="group" aria-label="@Label">
+    <span class="field-label">@Label</span>
+    <div class="swatches">
+        @foreach (var color in Options)
+        {
+            <button type="button" class="swatch" style="--swatch: @color" title="@color" aria-label="@color"
+                    aria-pressed="@(color == Value ? "true" : "false")" @onclick="() => ValueChanged.InvokeAsync(color)"></button>
+        }
+        <label class="swatch swatch-custom" title="Pick any colour" style="--swatch: @Value">
+            <input type="color" value="@Value" aria-label="Custom colour" @onchange="args => ValueChanged.InvokeAsync(args.Value?.ToString())" />
+        </label>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter] public IEnumerable<string> Options { get; set; } = [];
+    [Parameter] public string Value { get; set; } = "#000000";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+}

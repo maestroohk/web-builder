@@ -1,0 +1,64 @@
+@inherits SessionComponent<Site>
+
+<div class="panel-head">
+    <h2>@(_adding ? "Add a section" : "Sections")</h2>
+    <Btn Icon="@(_adding ? null : "plus")" Quiet OnClick="() => _adding = !_adding">@(_adding ? "Cancel" : "Add")</Btn>
+</div>
+
+@if (_adding)
+{
+    @foreach (var category in SectionCatalog.All.GroupBy(section => section.Category))
+    {
+        <h3 class="group-label">@category.Key</h3>
+        <div class="choices">
+            @foreach (var definition in category)
+            {
+                <button type="button" class="choice" @onclick="() => Add(definition.Key)">@definition.Name</button>
+            }
+        </div>
+    }
+}
+else
+{
+    <ol class="outline">
+        @foreach (var section in Document.Sections)
+        {
+            <li @key="section.Id" data-hidden="@section.Hidden" aria-current="@(section.Id == Selected ? "true" : null)">
+                <button type="button" class="outline-name" @onclick="() => Session.Select(SiteSelection.Key(section.Id))">
+                    @(SectionCatalog.Find(section.Type)?.Name ?? section.Type)
+                </button>
+                <span class="outline-tools">
+                    <Btn Icon="up" Title="Move up" Quiet OnClick="() => Session.Apply(site => site.MoveSection(section.Id, -1))" />
+                    <Btn Icon="down" Title="Move down" Quiet OnClick="() => Session.Apply(site => site.MoveSection(section.Id, 1))" />
+                    <Btn Icon="@(section.Hidden ? "eye-off" : "eye")" Title="@(section.Hidden ? "Show" : "Hide")" Quiet OnClick="() => ToggleHidden(section.Id)" />
+                    <Btn Icon="copy" Title="Duplicate" Quiet OnClick="() => Session.Apply(site => site.DuplicateSection(section.Id))" />
+                    <Btn Icon="trash" Title="Delete" Quiet OnClick="() => Session.Apply(site => site.RemoveSection(section.Id))" />
+                </span>
+            </li>
+        }
+    </ol>
+    @if (Document.Sections.Count == 0)
+    {
+        <p class="hint">Add a navigation bar or a hero to begin.</p>
+    }
+}
+
+@code {
+    private bool _adding;
+
+    private Guid? Selected => SiteSelection.Of(Session)?.Section.Id;
+
+    /// <summary>New sections go after the selected one, or at the end.</summary>
+    private void Add(string key)
+    {
+        Section? added = null;
+        Session.Apply(site => added = site.AddSection(key, Selected));
+        Session.Select(SiteSelection.Key(added!.Id));
+        _adding = false;
+    }
+
+    private void ToggleHidden(Guid id) => Session.Apply(site =>
+    {
+        if (site.Find(id) is { } section) section.Hidden = !section.Hidden;
+    });
+}

@@ -1,0 +1,35 @@
+<div class="field">
+    <div class="panel-head">
+        <span class="field-label">@List.Label</span>
+        <Btn Icon="plus" Quiet OnClick="() => Session.Apply(site => site.AddItem(Section.Id, List.Name))">Add</Btn>
+    </div>
+    @foreach (var (index, item) in Section.Content.List(List.Name).Index())
+    {
+        <details class="item" open="@(index == Open)">
+            <summary>
+                <span>@TitleOf(item, index)</span>
+                <Btn Icon="up" Title="Move up" Quiet OnClick="() => Session.Apply(site => site.MoveItem(Section.Id, List.Name, index, -1))" />
+                <Btn Icon="down" Title="Move down" Quiet OnClick="() => Session.Apply(site => site.MoveItem(Section.Id, List.Name, index, 1))" />
+                <Btn Icon="trash" Title="Delete" Quiet OnClick="() => Session.Apply(site => site.RemoveItem(Section.Id, List.Name, index))" />
+            </summary>
+            <div class="stack">
+                @foreach (var field in List.Items!)
+                {
+                    <FieldInput Session="Session" Section="Section" Field="field" Path="new FieldPath(field.Name, List.Name, index)" />
+                }
+            </div>
+        </details>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required EditorSession<Site> Session { get; set; }
+    [Parameter, EditorRequired] public required Section Section { get; set; }
+    [Parameter, EditorRequired] public required Field List { get; set; }
+
+    /// <summary>The item selected on the canvas, which starts expanded.</summary>
+    [Parameter] public int? Open { get; set; }
+
+    private string TitleOf(ContentNode item, int index) =>
+        List.Items!.Where(field => field.IsText).Select(field => item[field.Name]).FirstOrDefault(text => text.Length > 0) ?? $"Item {index + 1}";
+}

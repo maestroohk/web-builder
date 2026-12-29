@@ -1,0 +1,21 @@
+@typeparam T
+<label class="field">
+    <span class="field-label">@Label</span>
+    <select value="@TextOf(Value!)" @onchange="Change">
+        @foreach (var option in Options)
+        {
+            <option value="@TextOf(option)">@TextOf(option)</option>
+        }
+    </select>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter, EditorRequired] public required IEnumerable<T> Options { get; set; }
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public Func<T, string> TextOf { get; set; } = option => option?.ToString() ?? "";
+
+    private Task Change(ChangeEventArgs args) =>
+        ValueChanged.InvokeAsync(Options.First(option => TextOf(option) == args.Value?.ToString()));
+}

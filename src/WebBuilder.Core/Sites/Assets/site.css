@@ -1,0 +1,114 @@
+/* Section styles. Theme values come from the variables in site-theme.css. */
+@import "tailwindcss/theme";
+@import "tailwindcss/utilities";
+
+@theme inline {
+  --color-page: var(--site-page);
+  --color-surface: var(--site-surface);
+  --color-ink: var(--site-ink);
+  --color-muted: var(--site-muted);
+  --color-line: var(--site-line);
+  --color-accent: var(--site-accent);
+  --color-accent-ink: var(--site-accent-ink);
+  --color-on-accent: var(--site-on-accent);
+  --font-heading: var(--theme-font-heading);
+  --radius-theme: var(--theme-radius);
+  --radius-button: var(--theme-radius-button);
+}
+
+@layer base {
+  /* A reset that only touches the exported site, so it is safe inside a larger app. */
+  .site,
+  .site *,
+  .site *::before,
+  .site *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--site-line);
+  }
+
+  .site {
+    background: var(--site-page);
+    color: var(--site-ink);
+    font-family: var(--theme-font-body);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .site :is(h1, h2, h3) {
+    font-family: var(--theme-font-heading);
+    font-weight: var(--theme-heading-weight);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .site h3 { line-height: 1.25; letter-spacing: -0.01em; }
+  .site a { color: inherit; text-decoration: none; }
+  .site :is(ul, ol) { list-style: none; }
+  .site :is(img, svg) { display: block; max-width: 100%; }
+  .site summary::-webkit-details-marker { display: none; }
+  .site :is(a, summary):focus-visible { outline: 2px solid var(--site-accent-ink); outline-offset: 3px; }
+}
+
+/* Tones remap the theme for one section and everything inside it. */
+.site,
+.tone-muted {
+  --site-page: var(--theme-page);
+  --site-surface: var(--theme-surface);
+  --site-ink: var(--theme-ink);
+  --site-muted: var(--theme-muted);
+  --site-line: var(--theme-line);
+  --site-accent: var(--theme-accent);
+  --site-accent-ink: var(--theme-accent-ink);
+  --site-on-accent: var(--theme-on-accent);
+}
+
+.tone-muted {
+  --site-page: var(--theme-surface);
+  --site-surface: var(--theme-page);
+}
+
+.tone-inverted {
+  --site-page: var(--theme-ink);
+  --site-surface: color-mix(in srgb, var(--theme-page) 10%, var(--theme-ink));
+  --site-ink: var(--theme-page);
+  --site-muted: color-mix(in srgb, var(--theme-page) 72%, var(--theme-ink));
+  --site-line: color-mix(in srgb, var(--theme-page) 22%, var(--theme-ink));
+  --site-accent-ink: var(--theme-page);
+}
+
+.tone-accent {
+  --site-page: var(--theme-accent);
+  --site-surface: color-mix(in srgb, var(--theme-on-accent) 12%, var(--theme-accent));
+  --site-ink: var(--theme-on-accent);
+  --site-muted: color-mix(in srgb, var(--theme-on-accent) 88%, var(--theme-accent));
+  --site-line: color-mix(in srgb, var(--theme-on-accent) 30%, var(--theme-accent));
+  --site-accent: var(--theme-on-accent);
+  --site-accent-ink: var(--theme-on-accent);
+  --site-on-accent: var(--theme-accent);
+}
+
+/* Stands in for a missing image, drawn in the theme's own colours. */
+.visual {
+  background:
+    radial-gradient(circle at 78% 22%, color-mix(in srgb, var(--site-accent) 70%, var(--site-page)) 0 14%, transparent 14.4%),
+    linear-gradient(155deg, transparent 58%, color-mix(in srgb, var(--site-accent) 85%, var(--site-ink)) 58.3%),
+    linear-gradient(205deg, transparent 48%, color-mix(in srgb, var(--site-accent) 45%, var(--site-surface)) 48.3%),
+    color-mix(in srgb, var(--site-accent) 16%, var(--site-surface));
+}
+
+.steps { counter-reset: step; }
+
+.steps > li { position: relative; counter-increment: step; }
+
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  font-family: var(--theme-font-heading);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--site-accent-ink);
+}

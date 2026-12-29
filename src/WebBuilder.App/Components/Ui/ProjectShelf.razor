@@ -1,0 +1,37 @@
+@typeparam T where T : class, IWorkspaceDocument
+
+<section class="shelf">
+    <h2>@Title</h2>
+    <div class="starters">@Starters</div>
+    @if (Workspace.Documents is { Count: > 0 } documents)
+    {
+        <ul class="projects">
+            @foreach (var document in documents)
+            {
+                <li @key="document.Id">
+                    <a href="@UrlOf(document)">@document.Name</a>
+                    <time>@document.UpdatedAt.ToLocalTime().ToString("d MMM, HH:mm")</time>
+                    <Btn Icon="copy" Title="Duplicate" Quiet OnClick="() => Workspace.Duplicate(document.Id)" />
+                    @if (_deleting == document.Id)
+                    {
+                        <Btn OnClick="() => Workspace.Delete(document.Id)">Delete for good</Btn>
+                        <Btn Quiet OnClick="() => _deleting = null">Keep</Btn>
+                    }
+                    else
+                    {
+                        <Btn Icon="trash" Title="Delete" Quiet OnClick="() => _deleting = document.Id" />
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private Guid? _deleting;
+
+    [Parameter, EditorRequired] public required string Title { get; set; }
+    [Parameter, EditorRequired] public required Workspace<T> Workspace { get; set; }
+    [Parameter, EditorRequired] public required Func<T, string> UrlOf { get; set; }
+    [Parameter] public RenderFragment? Starters { get; set; }
+}

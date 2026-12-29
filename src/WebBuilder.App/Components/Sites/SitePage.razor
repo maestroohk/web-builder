@@ -1,0 +1,12 @@
+@* The site as visitors see it: theme, fonts and sections. *@
+<style>@((MarkupString)ThemeCss.For(Site.Theme))</style>
+<link rel="stylesheet" href="@ThemeOptions.FontsOf(Site.Theme).StylesheetUrl" />
+<main class="site">
+    <SiteMarkup Site="Site" Editing="Editing" Selection="Selection" />
+</main>
+
+@code {
+    [Parameter, EditorRequired] public required Site Site { get; set; }
+    [Parameter] public bool Editing { get; set; }
+    [Parameter] public SiteSelection? Selection { get; set; }
+}

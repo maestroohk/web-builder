@@ -1,0 +1,16 @@
+@page "/preview/{Id:guid}"
+@inject Workspace<Site> Sites
+
+@if (Sites.Find(Id) is { } session)
+{
+    <PageTitle>@session.Document.Name</PageTitle>
+    <Canvas Session="session" />
+}
+else
+{
+    <p>This site no longer exists.</p>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+}

@@ -1,0 +1,40 @@
+<div class="wb-toolbar" role="toolbar" aria-label="@Label">
+    <span>@Label</span>
+    <button type="button" title="Bold" aria-pressed="@Pressed(Style.Bold == true)" @onclick="() => Change(style => style with { Bold = Flip(style.Bold) })"><b>B</b></button>
+    <button type="button" title="Italic" aria-pressed="@Pressed(Style.Italic == true)" @onclick="() => Change(style => style with { Italic = Flip(style.Italic) })"><i>I</i></button>
+    @foreach (var align in Enum.GetValues<TextAlign>())
+    {
+        <button type="button" title="Align @align.ToString().ToLowerInvariant()" aria-pressed="@Pressed(Style.Align == align)"
+                @onclick="() => Change(style => style with { Align = style.Align == align ? null : align })">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@AlignIcon(align)" /></svg>
+        </button>
+    }
+    <button type="button" title="Accent colour" aria-pressed="@Pressed(Style.Accent)" @onclick="() => Change(style => style with { Accent = !style.Accent })">
+        Accent
+    </button>
+    @if (CanHide)
+    {
+        <button type="button" title="Hide" @onclick="() => Change(style => style with { Hidden = true })">Hide</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter, EditorRequired] public required TextStyle Style { get; set; }
+    [Parameter] public bool CanHide { get; set; }
+    [Parameter] public EventCallback<Func<TextStyle, TextStyle>> Changed { get; set; }
+
+    private Task Change(Func<TextStyle, TextStyle> change) => Changed.InvokeAsync(change);
+
+    private static string Pressed(bool value) => value ? "true" : "false";
+
+    /// <summary>Design default → on → off → design default.</summary>
+    private static bool? Flip(bool? value) => value switch { null => true, true => false, false => null };
+
+    private static string AlignIcon(TextAlign align) => align switch
+    {
+        TextAlign.Left => "M4 6h16M4 12h9M4 18h13",
+        TextAlign.Center => "M4 6h16M8 12h8M6 18h12",
+        _ => "M4 6h16M11 12h9M7 18h13",
+    };
+}

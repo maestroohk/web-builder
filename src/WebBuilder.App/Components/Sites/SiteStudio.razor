@@ -1,0 +1,87 @@
+@page "/sites/{Id:guid}"
+@implements IDisposable
+@inject Workspace<Site> Sites
+
+@if (_session is null)
+{
+    <Missing What="site" />
+    return;
+}
+
+<PageTitle>@_session.Document.Name · WebBuilder</PageTitle>
+<Shortcuts Session="_session" />
+
+<div class="studio">
+    <StudioBar Session="_session">
+        <Center>
+            @if (!_showCode)
+            {
+                <Segmented Label="Preview size" Options="Enum.GetValues<Device>()" @bind-Value="_device" IconOf="@(device => device.ToString().ToLowerInvariant())" />
+            }
+        </Center>
+        <ChildContent>
+            <Btn Icon="external" Href="@($"/preview/{Id}")" Target="_blank">Preview</Btn>
+            <Btn Icon="@(_showCode ? "eye" : "code")" Primary OnClick="() => _showCode = !_showCode">@(_showCode ? "Design" : "Code")</Btn>
+        </ChildContent>
+    </StudioBar>
+
+    @if (_showCode)
+    {
+        <SiteCode Session="_session" />
+    }
+    else
+    {
+        <aside class="side side-left"><OutlinePanel Session="_session" /></aside>
+        <div class="stage" data-device="@_device.ToString().ToLowerInvariant()">
+            <iframe title="Page canvas" src="/canvas/@Id"></iframe>
+        </div>
+        <aside class="side side-right">
+            <Segmented Label="Panel" Options="Enum.GetValues<Panel>()" @bind-Value="_panel" />
+            @if (_panel == Panel.Look)
+            {
+                <LookPanel Session="_session" />
+            }
+            else
+            {
+                <SectionPanel Session="_session" />
+            }
+        </aside>
+    }
+</div>
+
+@code {
+    private enum Device { Desktop, Tablet, Phone }
+
+    private enum Panel { Look, Section }
+
+    private EditorSession<Site>? _session;
+    private Device _device;
+    private Panel _panel;
+    private bool _showCode;
+
+    [Parameter] public Guid Id { get; set; }
+
+    private string? _selection;
+
+    protected override void OnParametersSet()
+    {
+        Dispose();
+        _session = Sites.Find(Id);
+        if (_session is not null) _session.Changed += FollowSelection;
+    }
+
+    /// <summary>Selecting something on the canvas opens its fields.</summary>
+    private void FollowSelection() => _ = InvokeAsync(() =>
+    {
+        if (_session!.Selection == _selection) return;
+        _selection = _session.Selection;
+        if (_selection is null) return;
+        _panel = Panel.Section;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        if (_session is not null) _session.Changed -= FollowSelection;
+    }
+}

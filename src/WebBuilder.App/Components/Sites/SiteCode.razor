@@ -1,0 +1,30 @@
+@inherits SessionComponent<Site>
+
+<CodeBrowser Files="SiteExporter.Export(Document, _target, _fullProject)" Focus="@FocusPath">
+    <Options>
+        <Segmented Label="Framework" Options="Enum.GetValues<ExportTarget>()" @bind-Value="_target"
+                   TextOf="@(target => target == ExportTarget.NextJs ? "Next.js" : "Blazor")" />
+        @if (_target == ExportTarget.Blazor)
+        {
+            <TextInput Label="Root namespace" Value="@Document.Namespace" ValueChanged="SetNamespace" />
+        }
+        <CheckInput Label="Include runnable project" @bind-Value="_fullProject" />
+        <p class="hint">@Instructions</p>
+        <Btn Icon="download" Primary Href="@SiteEndpoints.DownloadUrl(Document.Id, _target, _fullProject)" Target="_blank">Download zip</Btn>
+    </Options>
+</CodeBrowser>
+
+@code {
+    private ExportTarget _target;
+    private bool _fullProject;
+
+    private string? FocusPath => SiteSelection.Of(Session) is { Section.Hidden: false } selection
+        ? SiteExporter.SectionPath(Document, _target, selection.Section.Type)
+        : null;
+
+    private string Instructions => _target == ExportTarget.Blazor
+        ? "Copy both folders into the root of your Blazor project. No Node or Tailwind needed."
+        : "Copy the components folder into your app, then import site-theme.css and site.css from your global stylesheet.";
+
+    private void SetNamespace(string value) => Session.Apply(site => site.Namespace = Naming.Namespace(value, "MyApp"));
+}

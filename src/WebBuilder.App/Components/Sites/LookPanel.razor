@@ -1,0 +1,72 @@
+@inherits SessionComponent<Site>
+
+<div class="stack">
+    <div class="field">
+        <span class="field-label">Looks</span>
+        <div class="looks">
+            @foreach (var look in ThemeOptions.Looks)
+            {
+                <button type="button" class="look" style="@PreviewStyle(look.Theme)" @onclick="() => Session.Apply(site => site.Theme = look.Theme.Copy())">
+                    <span>@look.Name</span><i></i>
+                </button>
+            }
+        </div>
+    </div>
+    <ColorInput Label="Accent colour" Options="ThemeOptions.Accents" Value="@Theme.Accent" ValueChanged="color => Session.Apply(site => site.SetAccent(color))" />
+    <div class="field">
+        <span class="field-label">Neutrals</span>
+        <div class="looks">
+            @foreach (var palette in ThemeOptions.Palettes)
+            {
+                <button type="button" class="look" style="@PreviewStyle(WithPalette(palette.Name))" aria-pressed="@(palette.Name == Theme.Palette ? "true" : "false")"
+                        @onclick="() => Edit(theme => theme.Palette = palette.Name)">
+                    <span>@palette.Name</span>
+                </button>
+            }
+        </div>
+    </div>
+    <div class="field">
+        <span class="field-label">Fonts</span>
+        <div class="fonts">
+            @foreach (var font in ThemeOptions.Fonts)
+            {
+                <button type="button" class="font" aria-pressed="@(font.Name == Theme.Fonts ? "true" : "false")" @onclick="() => Edit(theme => theme.Fonts = font.Name)">
+                    <strong style="font-family: @font.HeadingStack; font-weight: @font.HeadingWeight">@font.Name</strong>
+                    <small>@font.Heading</small>
+                </button>
+            }
+        </div>
+    </div>
+    <div class="field">
+        <span class="field-label">Corners</span>
+        <Segmented T="Corners" Label="Corners" Options="Enum.GetValues<Corners>()" Value="Theme.Corners" ValueChanged="corners => Edit(theme => theme.Corners = corners)" />
+    </div>
+    <div class="field">
+        <span class="field-label">Mode</span>
+        <Segmented T="ColorMode" Label="Mode" Options="Enum.GetValues<ColorMode>()" Value="Theme.Mode" ValueChanged="mode => Edit(theme => theme.Mode = mode)" />
+    </div>
+</div>
+
+@foreach (var font in ThemeOptions.Fonts)
+{
+    <link rel="stylesheet" href="@font.StylesheetUrl" />
+}
+
+@code {
+    private Theme Theme => Document.Theme;
+
+    private void Edit(Action<Theme> change) => Session.Apply(site => change(site.Theme));
+
+    private Theme WithPalette(string palette)
+    {
+        var theme = Theme.Copy();
+        theme.Palette = palette;
+        return theme;
+    }
+
+    private static string PreviewStyle(Theme theme)
+    {
+        var colors = ThemeOptions.PaletteOf(theme).For(theme.Mode);
+        return $"--page: {colors.Page}; --ink: {colors.Ink}; --accent: {theme.Accent}; --edge: {colors.Line}; font-family: {ThemeOptions.FontsOf(theme).HeadingStack}";
+    }
+}

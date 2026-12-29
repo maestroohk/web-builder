@@ -1,0 +1,23 @@
+@typeparam T where T : class, IWorkspaceDocument
+@inherits SessionComponent<T>
+
+<header class="bar">
+    <a class="logo" href="/" title="All projects"><StudioIcon Name="layers" /></a>
+    <input class="bar-name" aria-label="Name" value="@Document.Name" @onchange="Rename" />
+    <div class="bar-center">@Center</div>
+    <div class="bar-actions">
+        <Btn Icon="undo" Title="Undo (Ctrl+Z)" Quiet Disabled="!Session.CanUndo" OnClick="Session.Undo" />
+        <Btn Icon="redo" Title="Redo (Ctrl+Y)" Quiet Disabled="!Session.CanRedo" OnClick="Session.Redo" />
+        @ChildContent
+    </div>
+</header>
+
+@code {
+    [Parameter] public RenderFragment? Center { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private void Rename(ChangeEventArgs args)
+    {
+        if (args.Value?.ToString()?.Trim() is { Length: > 0 } name) Session.Apply(document => document.Name = name);
+    }
+}

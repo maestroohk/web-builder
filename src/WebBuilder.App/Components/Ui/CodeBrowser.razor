@@ -1,0 +1,61 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<section class="code-browser" aria-label="Generated code">
+    <div class="code-options">@Options</div>
+    <nav class="code-files" aria-label="Files">
+        @foreach (var folder in Files.GroupBy(file => Path.GetDirectoryName(file.Path)!.Replace('\\', '/')))
+        {
+            <p class="code-folder">@(folder.Key.Length == 0 ? "/" : folder.Key)</p>
+            @foreach (var file in folder)
+            {
+                <button type="button" aria-pressed="@(file == Current ? "true" : "false")" @onclick="() => _path = file.Path">@file.Name</button>
+            }
+        }
+    </nav>
+    <div class="code-view">
+        @if (Current is { } current)
+        {
+            <div class="code-head">
+                <span>@current.Path</span>
+                <Btn Icon="@(_copied ? "check" : "copy")" OnClick="Copy">@(_copied ? "Copied" : "Copy file")</Btn>
+            </div>
+            <pre tabindex="0"><code>@current.Content</code></pre>
+        }
+    </div>
+</section>
+
+@code {
+    private StudioScript _script = null!;
+    private string? _path;
+    private string? _focus;
+    private bool _copied;
+
+    [Parameter, EditorRequired] public required IReadOnlyList<CodeFile> Files { get; set; }
+
+    /// <summary>Opens this file when it changes, for example to follow the selected section.</summary>
+    [Parameter] public string? Focus { get; set; }
+
+    [Parameter] public RenderFragment? Options { get; set; }
+
+    private CodeFile? Current => Files.FirstOrDefault(file => file.Path == _path) ?? Files.FirstOrDefault();
+
+    protected override void OnInitialized() => _script = new(Js, "./studio.js");
+
+    protected override void OnParametersSet()
+    {
+        if (Focus == _focus) return;
+        _path = _focus = Focus;
+    }
+
+    private async Task Copy()
+    {
+        await _script.Call("copy", Current!.Content);
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
+
+    public ValueTask DisposeAsync() => _script.DisposeAsync();
+}

@@ -1,0 +1,60 @@
+@* The live page. It runs in its own frame so phone and tablet breakpoints are real. *@
+@inherits SessionComponent<Site>
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+<SitePage Site="Document" Editing="Editing" Selection="Selection" />
+
+@if (Editing && Document.Sections.All(section => section.Hidden))
+{
+    <p class="wb-empty">Nothing on the page yet. Add a section from the left panel.</p>
+}
+@if (Editing && Selection is { Path: { } path } selection && Definition(selection) is { IsText: true } field)
+{
+    <TextToolbar Label="@field.Label" Style="@selection.Section.StyleOf(path.StyleKey)" CanHide="@field.Optional"
+                 Changed="change => Restyle(selection.Section.Id, path.StyleKey, change)" />
+}
+
+@code {
+    private StudioScript _script = null!;
+    private DotNetObjectReference<Canvas>? _self;
+
+    [Parameter] public bool Editing { get; set; }
+
+    private SiteSelection? Selection => Editing ? SiteSelection.Of(Session) : null;
+
+    protected override void OnInitialized() => _script = new(Js, "./canvas.js");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _script.Call("start", _self = DotNetObjectReference.Create(this), Editing);
+        await _script.Call("follow", Session.Selection);
+    }
+
+    [JSInvokable]
+    public void Select(Guid? section, string? path) =>
+        Session.Select(section is { } id ? SiteSelection.Key(id, FieldPath.TryParse(path, out var parsed) ? parsed : null) : null);
+
+    [JSInvokable]
+    public void Commit(Guid section, string path, string text)
+    {
+        if (FieldPath.TryParse(path, out var parsed)) Session.Apply(site => site.SetValue(section, parsed, text));
+    }
+
+    [JSInvokable] public void Undo() => Session.Undo();
+
+    [JSInvokable] public void Redo() => Session.Redo();
+
+    private void Restyle(Guid section, string styleKey, Func<TextStyle, TextStyle> change) =>
+        Session.Apply(site => site.SetStyle(section, styleKey, change));
+
+    private static Field? Definition(SiteSelection selection) =>
+        SectionCatalog.Find(selection.Section.Type)?.Field(selection.Path!.Value.StyleKey);
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        await _script.DisposeAsync();
+        _self?.Dispose();
+    }
+}

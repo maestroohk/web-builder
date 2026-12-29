@@ -1,0 +1,3 @@
+/* Build entry: scans the C# catalog for classes. The shipped stylesheet is Assets/site.css. */
+@import "../src/WebBuilder.Core/Sites/Assets/site.css" source(none);
+@source "../src/WebBuilder.Core/Sites/**/*.cs";

@@ -1,0 +1,12 @@
+{
+  "name": "web-builder-tools",
+  "private": true,
+  "description": "Compiles the section styles. Only needed after changing classes in the section catalog.",
+  "scripts": {
+    "css": "tailwindcss -i tools/site.build.css -o src/WebBuilder.Core/Sites/Assets/site.compiled.css"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

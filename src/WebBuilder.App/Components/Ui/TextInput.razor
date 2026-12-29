@@ -1,0 +1,39 @@
+<label class="field">
+    <span class="field-label">@Label</span>
+    @if (Rows > 0)
+    {
+        <textarea @key="_version" rows="@Rows" class="@(Code ? "code" : null)" spellcheck="@(Code ? "false" : null)" placeholder="@Placeholder" value="@Value" @onchange="Change"></textarea>
+    }
+    else
+    {
+        <input @key="_version" type="@Type" value="@Value" placeholder="@Placeholder" @onchange="Change" />
+    }
+    @if (Hint is not null)
+    {
+        <span class="hint">@Hint</span>
+    }
+</label>
+
+@code {
+    private int _version;
+
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    [Parameter] public string Type { get; set; } = "text";
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public string? Hint { get; set; }
+
+    /// <summary>More than zero makes this a text area.</summary>
+    [Parameter] public int Rows { get; set; }
+
+    [Parameter] public bool Code { get; set; }
+
+    private async Task Change(ChangeEventArgs args)
+    {
+        var typed = args.Value?.ToString() ?? "";
+        await ValueChanged.InvokeAsync(typed);
+        // The value may have been cleaned on the way in: redraw so the box shows what was kept.
+        if (Value != typed) _version++;
+    }
+}

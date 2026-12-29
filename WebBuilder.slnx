@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WebBuilder.App/WebBuilder.App.csproj" />
+    <Project Path="src/WebBuilder.Core/WebBuilder.Core.csproj" />
+    <Project Path="src/WebBuilder.Pdf/WebBuilder.Pdf.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WebBuilder.Tests/WebBuilder.Tests.csproj" />
+  </Folder>
+</Solution>

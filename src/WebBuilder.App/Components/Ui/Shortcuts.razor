@@ -1,0 +1,28 @@
+@typeparam T where T : class, IWorkspaceDocument
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+
+@code {
+    private StudioScript _script = null!;
+    private DotNetObjectReference<Shortcuts<T>>? _self;
+
+    [Parameter, EditorRequired] public required EditorSession<T> Session { get; set; }
+
+    protected override void OnInitialized() => _script = new(Js, "./studio.js");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _script.Call("listenForUndo", _self = DotNetObjectReference.Create(this));
+    }
+
+    [JSInvokable] public void Undo() => Session.Undo();
+
+    [JSInvokable] public void Redo() => Session.Redo();
+
+    public async ValueTask DisposeAsync()
+    {
+        await _script.Call("stopListening");
+        await _script.DisposeAsync();
+        _self?.Dispose();
+    }
+}

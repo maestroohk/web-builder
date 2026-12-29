@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    @if (IsSiteView)
+    {
+        <link rel="stylesheet" href="/site.css" />
+        <link rel="stylesheet" href="@Assets["canvas.css"]" />
+    }
+    else
+    {
+        <link rel="stylesheet" href="@Assets["app.css"]" />
+    }
+    <link rel="icon" type="image/svg+xml" href="@Assets["favicon.svg"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="InteractiveServer" />
+</head>
+
+<body>
+    <Routes @rendermode="InteractiveServer" />
+    <ReconnectModal />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    /// <summary>The canvas and preview load only the site's own styles, so nothing leaks in from the studio.</summary>
+    private bool IsSiteView =>
+        HttpContext?.Request.Path is { } path && (path.StartsWithSegments("/canvas") || path.StartsWithSegments("/preview"));
+}

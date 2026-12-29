@@ -1,0 +1,27 @@
+@page "/"
+@using WebBuilder.Core.Sites
+@using WebBuilder.Core.Sites.Catalog
+@inject Workspace<Site> Sites
+@inject NavigationManager Navigation
+
+<PageTitle>WebBuilder</PageTitle>
+
+<div class="home">
+    <header>
+        <h1>WebBuilder</h1>
+        <p>Design visually, then take clean code into your own repository.</p>
+    </header>
+
+    <ProjectShelf T="Site" Title="Websites" Workspace="Sites" UrlOf="@(site => $"/sites/{site.Id}")">
+        <Starters>
+            @foreach (var template in SiteTemplates.All)
+            {
+                <StarterCard Name="@template.Name" Description="@template.Description" OnClick="@(() => Open($"/sites/{Sites.Add(template.Create()).Id}"))" />
+            }
+        </Starters>
+    </ProjectShelf>
+</div>
+
+@code {
+    private void Open(string url) => Navigation.NavigateTo(url);
+}

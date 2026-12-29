@@ -1,0 +1,33 @@
+@inherits SessionComponent<Site>
+
+@if (SiteSelection.Of(Session) is not { } selection || SectionCatalog.Find(selection.Section.Type) is not { } definition)
+{
+    <p class="hint">Click anything on the page to edit it here.</p>
+    return;
+}
+
+<div class="stack" @key="selection.Section.Id">
+    <h2>@definition.Name</h2>
+    <div class="field">
+        <span class="field-label">Colours</span>
+        <Segmented T="Tone" Label="Colours" Options="Enum.GetValues<Tone>()" Value="selection.Section.Tone" ValueChanged="tone => SetTone(selection.Section.Id, tone)" />
+    </div>
+    @foreach (var field in definition.Fields)
+    {
+        @if (field.Kind == FieldKind.List)
+        {
+            <ItemList Session="Session" Section="selection.Section" List="field" Open="@(selection.Path is { } path && path.List == field.Name ? path.Index : null)" />
+        }
+        else
+        {
+            <FieldInput Session="Session" Section="selection.Section" Field="field" Path="new FieldPath(field.Name)" />
+        }
+    }
+</div>
+
+@code {
+    private void SetTone(Guid id, Tone tone) => Session.Apply(site =>
+    {
+        if (site.Find(id) is { } section) section.Tone = tone;
+    });
+}

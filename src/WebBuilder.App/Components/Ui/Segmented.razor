@@ -1,0 +1,26 @@
+@typeparam T
+<div class="segmented" role="group" aria-label="@Label">
+    @foreach (var option in Options)
+    {
+        <button type="button" aria-pressed="@(Equals(option, Value) ? "true" : "false")" title="@TextOf(option)"
+                @onclick="() => ValueChanged.InvokeAsync(option)">
+            @if (IconOf is not null)
+            {
+                <StudioIcon Name="@IconOf(option)" />
+            }
+            else
+            {
+                @TextOf(option)
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter, EditorRequired] public required IEnumerable<T> Options { get; set; }
+    [Parameter] public T? Value { get; set; }
+    [Parameter] public EventCallback<T> ValueChanged { get; set; }
+    [Parameter] public Func<T, string> TextOf { get; set; } = option => option?.ToString() ?? "";
+    [Parameter] public Func<T, string>? IconOf { get; set; }
+}

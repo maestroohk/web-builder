@@ -1,0 +1,46 @@
+@* One content field, with the control that suits its kind. *@
+@switch (Field.Kind)
+{
+    case FieldKind.Flag:
+        <CheckInput Label="@Field.Label" Value="@Fields.IsOn(Value)" ValueChanged="@(value => Set(value ? "true" : "false"))" />
+        break;
+    case FieldKind.Icon:
+        <SelectInput T="string" Label="@Field.Label" Options="IconSet.Paths.Keys" Value="@Value" ValueChanged="Set" />
+        break;
+    default:
+        <div class="field-row">
+            <TextInput Label="@Field.Label" Value="@Value" ValueChanged="Set" Rows="@Rows" Placeholder="@Placeholder" Hint="@Hint" />
+            @if (Field is { Optional: true, IsText: true })
+            {
+                <Btn Icon="@(Hidden ? "eye-off" : "eye")" Title="@(Hidden ? "Show" : "Hide")" Quiet OnClick="ToggleHidden" />
+            }
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public required EditorSession<Site> Session { get; set; }
+    [Parameter, EditorRequired] public required Section Section { get; set; }
+    [Parameter, EditorRequired] public required Field Field { get; set; }
+    [Parameter, EditorRequired] public required FieldPath Path { get; set; }
+
+    private string Value => Path.OwnerIn(Section.Content)?[Field.Name] ?? "";
+
+    private bool Hidden => Section.IsFieldHidden(Path.StyleKey);
+
+    private int Rows => Field.Kind switch { FieldKind.LongText => 3, FieldKind.Lines => 4, _ => 0 };
+
+    private string? Placeholder => Field.Kind switch
+    {
+        FieldKind.Image => "https://… or /images/photo.jpg",
+        FieldKind.Url => "https://… or #pricing",
+        _ => null,
+    };
+
+    private string? Hint => Field.Kind == FieldKind.Lines ? "One per line" : null;
+
+    private void Set(string value) => Session.Apply(site => site.SetValue(Section.Id, Path, value));
+
+    private void ToggleHidden() =>
+        Session.Apply(site => site.SetStyle(Section.Id, Path.StyleKey, style => style with { Hidden = !style.Hidden }));
+}

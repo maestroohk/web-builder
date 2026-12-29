@@ -1,0 +1,10 @@
+<label class="check">
+    <input type="checkbox" checked="@Value" @onchange="args => ValueChanged.InvokeAsync(args.Value is true)" />
+    <span>@Label</span>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+}

@@ -1,0 +1,32 @@
+@* A button, or a link styled as one when Href is set. Icon-only when there is no child content. *@
+@if (Href is null)
+{
+    <button type="button" class="@Class" title="@Title" aria-label="@Label" disabled="@Disabled" @onclick="OnClick" @onclick:stopPropagation="true">
+        @Body
+    </button>
+}
+else
+{
+    <a class="@Class" title="@Title" aria-label="@Label" href="@Href" target="@Target">@Body</a>
+}
+
+@code {
+    [Parameter] public string? Icon { get; set; }
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Href { get; set; }
+    [Parameter] public string? Target { get; set; }
+    [Parameter] public bool Primary { get; set; }
+    [Parameter] public bool Quiet { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+
+    private string? Label => ChildContent is null ? Title : null;
+
+    private string Class => string.Join(' ', new[]
+    {
+        "btn", Primary ? "btn-primary" : null, Quiet ? "btn-quiet" : null, ChildContent is null ? "btn-icon" : null,
+    }.OfType<string>());
+
+    private RenderFragment Body => @<text>@if (Icon is not null) {<StudioIcon Name="@Icon" />}@ChildContent</text>;
+}

@@ -1,0 +1,11 @@
+@page "/canvas/{Id:guid}"
+@inject Workspace<Site> Sites
+
+@if (Sites.Find(Id) is { } session)
+{
+    <Canvas Session="session" Editing />
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+}
