@@ -10,6 +10,7 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddWorkspace<Site>("sites");
 builder.Services.AddWorkspace<PdfTemplate>("documents");
 builder.Services.AddSingleton<PreviewService>();
+builder.Services.AddHostedService<PreviewWarmUp>();
 
 var app = builder.Build();
 
