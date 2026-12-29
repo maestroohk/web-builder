@@ -1,0 +1,21 @@
+@inherits SessionComponent<PdfTemplate>
+
+<div class="stack">
+    <SelectInput T="PaperSize" Label="Paper" Options="Enum.GetValues<PaperSize>()" Value="Page.Paper" ValueChanged="paper => Edit(page => page.Paper = paper)" />
+    <CheckInput Label="Landscape" Value="Page.Landscape" ValueChanged="on => Edit(page => page.Landscape = on)" />
+    <NumberInput Label="Margin" Value="Page.Margin" Max="150" ValueChanged="value => Edit(page => page.Margin = value)" />
+    <NumberInput Label="Space between blocks" Value="Page.Spacing" Max="80" ValueChanged="value => Edit(page => page.Spacing = value)" />
+    <SelectInput T="string" Label="Font" Options="Fonts" Value="@Page.Font" ValueChanged="font => Edit(page => page.Font = font)" />
+    <p class="hint">Lato comes with QuestPDF. The others must also be installed where your app runs.</p>
+    <NumberInput Label="Text size" Value="Page.FontSize" Min="4" Max="40" ValueChanged="value => Edit(page => page.FontSize = value)" />
+    <ColorInput Label="Accent colour" Options="WebBuilder.Core.Sites.ThemeOptions.Accents" Value="@Page.Accent"
+                ValueChanged="color => Edit(page => page.Accent = ColorMath.HexOr(color, page.Accent))" />
+</div>
+
+@code {
+    private static readonly string[] Fonts = ["Lato", "Arial", "Calibri", "Cambria", "Georgia", "Segoe UI", "Times New Roman", "Verdana"];
+
+    private PageSetup Page => Document.Page;
+
+    private void Edit(Action<PageSetup> change) => Session.Apply(template => change(template.Page));
+}

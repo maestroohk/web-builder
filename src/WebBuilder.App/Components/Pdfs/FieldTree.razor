@@ -1,0 +1,33 @@
+<ul class="fields">
+    @foreach (var member in Shape.Members)
+    {
+        var path = Prefix + member.Name;
+        <li>
+            @if (InList || member.Kind == DataKind.Object)
+            {
+                <span class="field-name">@member.Name <small>@TypeOf(member)</small></span>
+            }
+            else
+            {
+                <button type="button" class="field-name" @onclick="() => OnPick.InvokeAsync((path, member))">@member.Name <small>@TypeOf(member)</small></button>
+            }
+            @if (member.Members.Count > 0)
+            {
+                <FieldTree Shape="member" Prefix="@(path + ".")" InList="InList || member.Kind == DataKind.List" OnPick="OnPick" />
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public required DataShape Shape { get; set; }
+    [Parameter] public string Prefix { get; set; } = "";
+
+    /// <summary>Fields of list items are shown for reference; they are used through a table or a repeat.</summary>
+    [Parameter] public bool InList { get; set; }
+
+    [Parameter] public EventCallback<(string Path, DataShape Shape)> OnPick { get; set; }
+
+    private static string TypeOf(DataShape member) =>
+        (member.EnumNames is not null ? "enum" : member.TypeName) + (member.Kind == DataKind.List ? "[]" : "") + (member.IsNullable ? "?" : "");
+}

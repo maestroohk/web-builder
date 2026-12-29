@@ -1,0 +1,105 @@
+@* Connects the object the document is generated from. *@
+@inherits SessionComponent<PdfTemplate>
+@inject NavigationManager Navigation
+
+<div class="stack">
+    <div class="field">
+        <span class="field-label">Connect your object</span>
+        <Segmented Label="Connect with" Options="Enum.GetValues<Source>()" @bind-Value="_source" TextOf="@(source => source switch { Source.Classes => "C# classes", Source.App => "Live", _ => "JSON" })" />
+    </div>
+
+    @switch (_source)
+    {
+        case Source.Classes:
+            <TextInput Label="Classes or records" Rows="10" Code Value="@(Data.CSharp ?? "")" Placeholder="public record Invoice(string Number, decimal Total);"
+                       Hint="Paste the class and every type it uses. Sample values are made up for you." ValueChanged="ConnectClasses" />
+            @if (Data.UsesOwnClasses)
+            {
+                <SelectInput T="string" Label="Document is made from" Options="CSharpShapeReader.TypeNames(Data.CSharp!)" Value="@Data.TypeName" ValueChanged="type => Try(data => data.ConnectClasses(data.CSharp!, type))" />
+            }
+            break;
+
+        case Source.App:
+            <p class="hint">Run this in your own project while this page is open. The preview changes as soon as the object arrives.</p>
+            <pre class="snippet"><code>@Snippet</code></pre>
+            break;
+
+        default:
+            @if (!Data.UsesOwnClasses)
+            {
+                <TextInput Label="Class name" Value="@Data.TypeName" ValueChanged="name => Try(data => data.ConnectJson(data.SampleJson, name))" />
+            }
+            <TextInput Label="Sample" Rows="14" Code Value="@Data.SampleJson" Hint="@(Data.UsesOwnClasses ? "Values only. Your classes define the fields." : null)" ValueChanged="json => Try(data => data.ConnectJson(json))" />
+            break;
+    }
+
+    @if (_error is not null)
+    {
+        <p class="notice" role="alert">@_error</p>
+    }
+
+    <Btn OnClick="() => Session.Apply(template => template.UseDraftLayout(_shape))">Draft a layout from these fields</Btn>
+
+    <div class="field">
+        <span class="field-label">Fields of @Data.TypeName</span>
+        <p class="hint">Click one to add it to the page.</p>
+        <FieldTree Shape="_shape" OnPick="Pick" />
+    </div>
+</div>
+
+@code {
+    private enum Source { Json, Classes, App }
+
+    private Source _source;
+    private DataShape _shape = null!;
+    private string? _error;
+
+    private DataSource Data => Document.Data;
+
+    private string Snippet => $"""
+        using System.Net.Http.Json;
+
+        using var http = new HttpClient();
+        await http.PostAsJsonAsync(
+            "{Navigation.BaseUri}{PdfEndpoints.DataUrl(Document.Id)}",
+            yourObject);
+        """;
+
+    protected override void OnInitialized() => ReadShape();
+
+    protected override void OnSessionChanged() => ReadShape();
+
+    private void ReadShape() => DataSourceReader.TryRead(Data, out _shape, out _error);
+
+    private void ConnectClasses(string code) => Try(data =>
+    {
+        if (string.IsNullOrWhiteSpace(code)) data.DisconnectClasses();
+        else data.ConnectClasses(code);
+    });
+
+    private void Try(Action<DataSource> change)
+    {
+        try
+        {
+            Session.Apply(template => change(template.Data));
+            _error = null;
+        }
+        catch (DataSourceException error)
+        {
+            _error = error.Message;
+        }
+    }
+
+    /// <summary>A list becomes a table with a column per field; anything else becomes text.</summary>
+    private void Pick((string Path, DataShape Shape) field)
+    {
+        Block block = field.Shape.Kind switch
+        {
+            DataKind.List => new TableBlock { List = field.Path, Columns = BlockCatalog.ColumnsFor(field.Shape) },
+            DataKind.Binary => new ImageBlock { Source = field.Path },
+            _ => new TextBlock { Text = TextTemplate.Token(field.Path, field.Shape) },
+        };
+        Session.Apply(template => template.Insert(block, Session.Selection));
+        Session.Select(block.Id);
+    }
+}

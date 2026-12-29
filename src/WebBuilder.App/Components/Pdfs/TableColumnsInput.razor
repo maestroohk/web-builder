@@ -1,0 +1,32 @@
+<div class="field">
+    <div class="panel-head">
+        <span class="field-label">Columns</span>
+        <Btn Icon="plus" Quiet OnClick="@(() => Changed.InvokeAsync(columns => columns.Add(new() { Header = "New", Width = 2 })))">Add</Btn>
+    </div>
+    @foreach (var (index, column) in Table.Columns.Index())
+    {
+        <details class="item">
+            <summary>
+                <span>@column.Header</span>
+                <Btn Icon="up" Title="Move left" Quiet OnClick="() => Changed.InvokeAsync(columns => columns.MoveBy(index, -1))" />
+                <Btn Icon="down" Title="Move right" Quiet OnClick="() => Changed.InvokeAsync(columns => columns.MoveBy(index, 1))" />
+                <Btn Icon="trash" Title="Delete" Quiet OnClick="() => Changed.InvokeAsync(columns => columns.RemoveAt(index))" />
+            </summary>
+            <div class="stack">
+                <TextInput Label="Heading" Value="@column.Header" ValueChanged="value => Changed.InvokeAsync(columns => columns[index].Header = value)" />
+                <TemplateInput Label="Cell" Value="@column.Text" Scope="Scope" ValueChanged="value => Changed.InvokeAsync(columns => columns[index].Text = value)" />
+                <NumberInput Label="Width" Value="column.Width" Min="1" Max="12" ValueChanged="value => Changed.InvokeAsync(columns => columns[index].Width = value)" />
+                <Segmented T="Align" Label="Alignment" Options="Enum.GetValues<Align>()" Value="column.Align" ValueChanged="align => Changed.InvokeAsync(columns => columns[index].Align = align)" />
+            </div>
+        </details>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required TableBlock Table { get; set; }
+
+    /// <summary>What a cell can show: one item of the list, then the model.</summary>
+    [Parameter, EditorRequired] public required Scope Scope { get; set; }
+
+    [Parameter] public EventCallback<Action<List<TableColumn>>> Changed { get; set; }
+}

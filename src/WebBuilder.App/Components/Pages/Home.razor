@@ -1,7 +1,9 @@
 @page "/"
 @using WebBuilder.Core.Sites
 @using WebBuilder.Core.Sites.Catalog
+@using WebBuilder.Pdf.Model
 @inject Workspace<Site> Sites
+@inject Workspace<PdfTemplate> Documents
 @inject NavigationManager Navigation
 
 <PageTitle>WebBuilder</PageTitle>
@@ -17,6 +19,15 @@
             @foreach (var template in SiteTemplates.All)
             {
                 <StarterCard Name="@template.Name" Description="@template.Description" OnClick="@(() => Open($"/sites/{Sites.Add(template.Create()).Id}"))" />
+            }
+        </Starters>
+    </ProjectShelf>
+
+    <ProjectShelf T="PdfTemplate" Title="PDF documents" Workspace="Documents" UrlOf="@(document => $"/documents/{document.Id}")">
+        <Starters>
+            @foreach (var starter in PdfTemplates.All)
+            {
+                <StarterCard Name="@starter.Name" Description="@starter.Description" OnClick="@(() => Open($"/documents/{Documents.Add(starter.Create()).Id}"))" />
             }
         </Starters>
     </ProjectShelf>

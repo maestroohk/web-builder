@@ -12,8 +12,8 @@ public static class SectionCatalog
     private const string Container = "mx-auto max-w-6xl";
 
     private static readonly Field[] Heading = [OptionalText("Eyebrow"), Text("Title"), OptionalLongText("Lead")];
-    private static readonly Field[] PrimaryAction = [Text("CtaLabel"), Url("CtaHref")];
-    private static readonly Field[] Actions = [.. PrimaryAction, OptionalText("SecondLabel"), Url("SecondHref")];
+    private static readonly Field[] PrimaryAction = [Text("CtaLabel") with { Label = "Button text" }, Url("CtaHref") with { Label = "Button link" }];
+    private static readonly Field[] Actions = [.. PrimaryAction, OptionalText("SecondLabel") with { Label = "Second button text" }, Url("SecondHref") with { Label = "Second button link" }];
 
     private static readonly Node HeadingNode = Component("SectionHeading", "Eyebrow", "Title", "Lead");
     private static readonly Node PrimaryNode = Component("PrimaryButton", ("Label", "CtaLabel"), ("Href", "CtaHref"));
@@ -23,7 +23,7 @@ public static class SectionCatalog
     public static readonly IReadOnlyList<SectionDefinition> All =
     [
         new("Navbar", "Navigation bar", "Top",
-            [Text("Brand"), List("Links", Text("Label"), Url("Href")), .. PrimaryAction],
+            [Text("Brand"), List("Links", Text("Label"), Url("Href") with { Label = "Link" }), .. PrimaryAction],
             Root("header", "border-b border-line bg-page px-6 text-ink",
                 Div($"{Container} flex h-18 items-center justify-between gap-6",
                     Text("strong", "font-heading text-lg", "Brand"),
@@ -141,7 +141,7 @@ public static class SectionCatalog
                     ["Review the matches", "Approve in bulk, fix the few that need a person."]))),
 
         new("Gallery", "Work gallery", "Content",
-            [.. Heading, List("Items", Image("Image"), Text("Title"), LongText("Text"), OptionalText("Meta"), Url("Href"))],
+            [.. Heading, List("Items", Image("Image"), Text("Title"), LongText("Text"), OptionalText("Meta"), Url("Href") with { Label = "Link" })],
             Root("section", Band,
                 Div(Container, HeadingNode,
                     Div("mt-12 grid gap-x-8 gap-y-14 md:grid-cols-2",
@@ -169,7 +169,7 @@ public static class SectionCatalog
             [
                 .. Heading,
                 List("Plans", Text("Name"), Text("Price"), OptionalText("Period"), LongText("Text"), Lines("Features"),
-                    Text("CtaLabel"), Url("CtaHref"), Flag("Featured")),
+                    Text("CtaLabel") with { Label = "Button text" }, Url("CtaHref") with { Label = "Button link" }, Flag("Featured")),
             ],
             Root("section", Band,
                 Div(Container, HeadingNode,
@@ -209,7 +209,7 @@ public static class SectionCatalog
                 ("CtaLabel", "Start free"), ("CtaHref", "#"), ("SecondLabel", ""), ("SecondHref", "#"))),
 
         new("Links", "Link list", "Convert",
-            [List("Items", Text("Label"), OptionalText("Note"), Url("Href"))],
+            [List("Items", Text("Label"), OptionalText("Note"), Url("Href") with { Label = "Link" })],
             Root("section", "bg-page px-6 py-6 text-ink",
                 El("nav", "mx-auto flex max-w-md flex-col gap-3",
                     new Each("Items", El("a", "flex items-center justify-between gap-4 rounded-theme border border-line px-5 py-4 transition hover:bg-surface",
@@ -221,7 +221,7 @@ public static class SectionCatalog
                 ["Order for Saturday", "Closes Thursday at 18:00", "#"], ["This week's menu", "", "#"], ["Find the shop", "Plot 14, Lugard Avenue", "#"], ["Baking classes", "Next one on 24 January", "#"]))),
 
         new("Contact", "Contact details", "Convert",
-            [.. Heading, List("Items", Icon("Icon"), Text("Label"), Text("Value"), Url("Href"))],
+            [.. Heading, List("Items", Icon("Icon"), Text("Label"), Text("Value"), Url("Href") with { Label = "Link" })],
             Root("section", Band,
                 Div($"{Container} grid gap-12 lg:grid-cols-2", HeadingNode,
                     El("ul", "border-t border-line",
@@ -236,7 +236,7 @@ public static class SectionCatalog
                     ["calendar", "Calls", "Book 20 minutes", "#"]))),
 
         new("Footer", "Footer", "Bottom",
-            [Text("Brand"), OptionalText("Note"), List("Links", Text("Label"), Url("Href"))],
+            [Text("Brand"), OptionalText("Note"), List("Links", Text("Label"), Url("Href") with { Label = "Link" })],
             Root("footer", "border-t border-line bg-page px-6 py-10 text-ink",
                 Div($"{Container} flex flex-col justify-between gap-6 text-sm md:flex-row md:items-center",
                     Div("flex flex-wrap items-baseline gap-4",

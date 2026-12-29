@@ -1,0 +1,28 @@
+@* Text that may contain {Field} placeholders, with a menu of the fields available at this point. *@
+<div class="field">
+    <TextInput Label="@Label" Value="@Value" Rows="@Rows" ValueChanged="ValueChanged" />
+    <select aria-label="Insert a field into @Label" @key="_inserted" @onchange="Insert">
+        <option value="">Insert a field…</option>
+        @foreach (var (path, shape) in Scope.Values().Where(field => field.Shape.Kind != DataKind.Binary))
+        {
+            <option value="@TextTemplate.Token(path, shape)">@path</option>
+        }
+    </select>
+</div>
+
+@code {
+    private int _inserted;
+
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter, EditorRequired] public required Scope Scope { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public int Rows { get; set; }
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private async Task Insert(ChangeEventArgs args)
+    {
+        if (args.Value?.ToString() is not { Length: > 0 } token) return;
+        await ValueChanged.InvokeAsync(Value.Length == 0 || Value.EndsWith(' ') ? Value + token : $"{Value} {token}");
+        _inserted++;
+    }
+}

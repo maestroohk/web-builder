@@ -1,0 +1,53 @@
+@inherits SessionComponent<PdfTemplate>
+
+<div class="panel-head">
+    <h2>@(_adding ? "Add a block" : "Blocks")</h2>
+    <Btn Icon="@(_adding ? null : "plus")" Quiet OnClick="() => _adding = !_adding">@(_adding ? "Cancel" : "Add")</Btn>
+</div>
+
+@if (_adding)
+{
+    <p class="hint">@(Selected is null ? "Goes at the end of the content." : Selected.Slots.Count > 0 ? "Goes inside the selected block." : "Goes after the selected block.")</p>
+    <div class="choices" style="margin-top: 10px">
+        @foreach (var kind in BlockCatalog.All)
+        {
+            <button type="button" class="choice" @onclick="() => Add(kind)"><StudioIcon Name="@kind.Icon" />@kind.Name</button>
+        }
+    </div>
+}
+else
+{
+    @foreach (var zone in Enum.GetValues<Zone>())
+    {
+        <div class="panel-head">
+            <h3 class="group-label">@zone</h3>
+            <Btn Icon="plus" Title="@($"Add text to the {zone.ToString().ToLowerInvariant()}")" Quiet OnClick="() => AddTo(zone)" />
+        </div>
+        <BlockTree Session="Session" Blocks="Document.Zone(zone)" />
+    }
+}
+
+@code {
+    private bool _adding;
+
+    private Block? Selected => Document.Find(Session.Selection);
+
+    private void Add(BlockKind kind)
+    {
+        DataSourceReader.TryRead(Document.Data, out var shape, out _);
+        var scope = Selected is { } selected ? Document.ScopeOf(selected.Id, shape) : new Scope("model", shape);
+        if (Selected is RepeatBlock repeat) scope = scope.Enter(repeat.List);
+
+        var block = kind.Create(scope);
+        Session.Apply(template => template.Insert(block, Session.Selection));
+        Session.Select(block.Id);
+        _adding = false;
+    }
+
+    private void AddTo(Zone zone)
+    {
+        var block = new TextBlock();
+        Session.Apply(template => template.Zone(zone).Add(block));
+        Session.Select(block.Id);
+    }
+}

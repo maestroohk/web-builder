@@ -1,0 +1,39 @@
+<ol class="outline">
+    @foreach (var block in Blocks)
+    {
+        <li @key="block.Id" aria-current="@(block.Id == Session.Selection ? "true" : null)">
+            <button type="button" class="outline-name" @onclick="() => Session.Select(block.Id)">
+                <StudioIcon Name="@BlockCatalog.KindOf(block).Icon" /><span>@Label(block)</span>
+            </button>
+            <span class="outline-tools">
+                <Btn Icon="up" Title="Move up" Quiet OnClick="() => Session.Apply(template => template.Move(block.Id, -1))" />
+                <Btn Icon="down" Title="Move down" Quiet OnClick="() => Session.Apply(template => template.Move(block.Id, 1))" />
+                <Btn Icon="trash" Title="Delete" Quiet OnClick="() => Session.Apply(template => template.Remove(block.Id))" />
+            </span>
+        </li>
+        @foreach (var (index, slot) in block.Slots.Index())
+        {
+            <li @key="(block.Id, index)" class="outline-slot">
+                @if (block is RowBlock)
+                {
+                    <span class="hint">Column @(index + 1)</span>
+                }
+                <BlockTree Session="Session" Blocks="slot" />
+            </li>
+        }
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public required EditorSession<PdfTemplate> Session { get; set; }
+    [Parameter, EditorRequired] public required List<Block> Blocks { get; set; }
+
+    private static string Label(Block block) => block switch
+    {
+        { Name.Length: > 0 } => block.Name,
+        TextBlock { Text.Length: > 0 } text => text.Text,
+        TableBlock { List.Length: > 0 } table => $"Table of {table.List}",
+        RepeatBlock { List.Length: > 0 } repeat => $"Repeat {repeat.List}",
+        _ => BlockCatalog.KindOf(block).Name,
+    };
+}

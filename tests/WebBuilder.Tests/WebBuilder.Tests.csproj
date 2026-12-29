@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\WebBuilder.App\WebBuilder.App.csproj" />
     <ProjectReference Include="..\..\src\WebBuilder.Core\WebBuilder.Core.csproj" />
     <ProjectReference Include="..\..\src\WebBuilder.Pdf\WebBuilder.Pdf.csproj" />
   </ItemGroup>

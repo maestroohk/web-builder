@@ -1,0 +1,132 @@
+@inherits SessionComponent<PdfTemplate>
+
+@if (Document.Find(Session.Selection) is not { } block)
+{
+    <p class="hint">Click a block on the page to change it here.</p>
+    return;
+}
+
+<div class="stack" @key="block.Id">
+    <h2>@BlockCatalog.KindOf(block).Name</h2>
+
+    @switch (block)
+    {
+        case TextBlock text:
+            <TemplateInput Label="Text" Value="@text.Text" Scope="_scope" Rows="3" ValueChanged="value => Edit<TextBlock>(item => item.Text = value)" />
+            <FormatInput Format="text.Format" Changed="change => Edit<TextBlock>(item => change(item.Format))" />
+            break;
+
+        case PageNumberBlock number:
+            <FormatInput Format="number.Format" Changed="change => Edit<PageNumberBlock>(item => change(item.Format))" />
+            break;
+
+        case TableBlock table:
+            <ListInput Scope="_scope" Value="@table.List" ValueChanged="UseList" />
+            <TableColumnsInput Table="table" Scope="_scope.Enter(table.List)" Changed="change => Edit<TableBlock>(item => change(item.Columns))" />
+            <Btn OnClick="() => UseList(table.List)">Rebuild columns from data</Btn>
+            break;
+
+        case RepeatBlock repeat:
+            <ListInput Scope="_scope" Value="@repeat.List" ValueChanged="list => Edit<RepeatBlock>(item => item.List = list)" />
+            <NumberInput Label="Space between items" Value="repeat.Gap" ValueChanged="value => Edit<RepeatBlock>(item => item.Gap = value)" />
+            break;
+
+        case DetailsBlock details:
+            @foreach (var (index, item) in details.Items.Index())
+            {
+                <details class="item">
+                    <summary>
+                        <span>@item.Label</span>
+                        <Btn Icon="up" Title="Move up" Quiet OnClick="() => Edit<DetailsBlock>(target => target.Items.MoveBy(index, -1))" />
+                        <Btn Icon="down" Title="Move down" Quiet OnClick="() => Edit<DetailsBlock>(target => target.Items.MoveBy(index, 1))" />
+                        <Btn Icon="trash" Title="Delete" Quiet OnClick="() => Edit<DetailsBlock>(target => target.Items.RemoveAt(index))" />
+                    </summary>
+                    <div class="stack">
+                        <TemplateInput Label="Label" Value="@item.Label" Scope="_scope" ValueChanged="value => Edit<DetailsBlock>(target => target.Items[index].Label = value)" />
+                        <TemplateInput Label="Value" Value="@item.Text" Scope="_scope" ValueChanged="value => Edit<DetailsBlock>(target => target.Items[index].Text = value)" />
+                        <CheckInput Label="Emphasise" Value="item.Strong" ValueChanged="on => Edit<DetailsBlock>(target => target.Items[index].Strong = on)" />
+                    </div>
+                </details>
+            }
+            <Btn Icon="plus" OnClick="@(() => Edit<DetailsBlock>(target => target.Items.Add(new() { Label = "Label", Text = "Value" })))">Add a row</Btn>
+            break;
+
+        case RowBlock row:
+            <NumberInput Label="Space between columns" Value="row.Gap" ValueChanged="value => Edit<RowBlock>(item => item.Gap = value)" />
+            @foreach (var (index, column) in row.Columns.Index())
+            {
+                <div class="field-row">
+                    <NumberInput Label="@($"Column {index + 1} width")" Value="column.Width" Min="1" Max="12" ValueChanged="value => Edit<RowBlock>(item => item.Columns[index].Width = value)" />
+                    <Btn Icon="plus" Title="@($"Add text to column {index + 1}")" Quiet OnClick="() => Edit<RowBlock>(item => item.Columns[index].Blocks.Add(new TextBlock()))" />
+                    <Btn Icon="trash" Title="Delete column and its blocks" Quiet Disabled="row.Columns.Count == 1" OnClick="() => Edit<RowBlock>(item => item.Columns.RemoveAt(index))" />
+                </div>
+            }
+            <Btn Icon="plus" OnClick="() => Edit<RowBlock>(item => item.Columns.Add(new()))">Add a column</Btn>
+            break;
+
+        case PanelBlock panel:
+            <CheckInput Label="Filled" Value="panel.Filled" ValueChanged="on => Edit<PanelBlock>(item => item.Filled = on)" />
+            <CheckInput Label="Border" Value="panel.Border" ValueChanged="on => Edit<PanelBlock>(item => item.Border = on)" />
+            <NumberInput Label="Padding" Value="panel.Padding" Max="80" ValueChanged="value => Edit<PanelBlock>(item => item.Padding = value)" />
+            <NumberInput Label="Corner radius" Value="panel.Corners" Max="40" ValueChanged="value => Edit<PanelBlock>(item => item.Corners = value)" />
+            break;
+
+        case ImageBlock image:
+            <SelectInput T="string" Label="Field with the image" Options="@ImageFields" Value="@image.Source" TextOf="@(path => path.Length == 0 ? "Placeholder" : path)"
+                         ValueChanged="path => Edit<ImageBlock>(item => item.Source = path)" />
+            <p class="hint">Use a byte[] field, or a string holding base64.</p>
+            <NumberInput Label="Height" Value="image.Height" Min="8" Max="700" ValueChanged="value => Edit<ImageBlock>(item => item.Height = value)" />
+            break;
+
+        case LineBlock line:
+            <NumberInput Label="Thickness" Value="line.Thickness" Min="1" Max="20" ValueChanged="value => Edit<LineBlock>(item => item.Thickness = value)" />
+            <SelectInput T="BlockColor" Label="Colour" Options="Enum.GetValues<BlockColor>()" Value="line.Color" ValueChanged="color => Edit<LineBlock>(item => item.Color = color)" />
+            break;
+
+        case SpaceBlock space:
+            <NumberInput Label="Height" Value="space.Height" Max="700" ValueChanged="value => Edit<SpaceBlock>(item => item.Height = value)" />
+            break;
+    }
+
+    <SelectInput T="string" Label="Show" Options="@Conditions" Value="@(block.VisibleWhen ?? "")" TextOf="@(path => path.Length == 0 ? "Always" : $"When {path} has a value")"
+                 ValueChanged="path => Edit<Block>(item => item.VisibleWhen = path.Length == 0 ? null : path)" />
+
+    @if (block.Slots.Count > 0 || block is TableBlock or DetailsBlock)
+    {
+        <TextInput Label="Name" Value="@(block.Name ?? "")" Placeholder="Totals" Hint="Names the method in the generated code."
+                   ValueChanged="name => Edit<Block>(item => item.Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim())" />
+    }
+</div>
+
+@code {
+    private Scope _scope = null!;
+
+    protected override void OnInitialized() => ReadScope();
+
+    protected override void OnSessionChanged() => ReadScope();
+
+    private void ReadScope()
+    {
+        DataSourceReader.TryRead(Document.Data, out var shape, out _);
+        _scope = Document.ScopeOf(Session.Selection ?? "", shape);
+    }
+
+    private IEnumerable<string> Conditions => _scope.Values().Concat(_scope.Lists()).Select(entry => entry.Path).Prepend("");
+
+    private IEnumerable<string> ImageFields => _scope.Values()
+        .Where(entry => entry.Shape.Kind == DataKind.Binary || entry.Shape.IsString)
+        .Select(entry => entry.Path)
+        .Prepend("");
+
+    private void Edit<TBlock>(Action<TBlock> change) where TBlock : Block => Session.Apply(template =>
+    {
+        if (template.Find(Session.Selection) is TBlock block) change(block);
+    });
+
+    /// <summary>Points the table at a list and gives it a column for every entry.</summary>
+    private void UseList(string path) => Edit<TableBlock>(table =>
+    {
+        table.List = path;
+        if (_scope.Find(path) is { Shape.Kind: DataKind.List } list) table.Columns = BlockCatalog.ColumnsFor(list.Shape);
+    });
+}

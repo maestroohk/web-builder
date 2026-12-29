@@ -1,0 +1,22 @@
+@inherits SessionComponent<PdfTemplate>
+
+<CodeBrowser Files="QuestPdfGenerator.Generate(Document, Mode).Files">
+    <Options>
+        <TextInput Label="Namespace" Value="@Document.Namespace" ValueChanged="SetNamespace" />
+        <CheckInput Label="Include runnable project" @bind-Value="_project" />
+        <p class="hint">
+            Copy the Documents folder into your project and add the QuestPDF package. The preview runs this same code.
+            QuestPDF is free for organisations under $1M in yearly revenue.
+        </p>
+        <Btn Icon="download" Primary Href="@PdfEndpoints.CodeUrl(Document.Id, Mode)" Target="_blank">Download zip</Btn>
+    </Options>
+</CodeBrowser>
+
+@code {
+    private bool _project;
+
+    private GenerationMode Mode => _project ? GenerationMode.Project : GenerationMode.Files;
+
+    private void SetNamespace(string value) =>
+        Session.Apply(template => template.Namespace = Naming.Namespace(value, "MyApp.Documents"));
+}

@@ -1,0 +1,9 @@
+<SelectInput T="string" Label="List" Options="@Options" Value="@Value" TextOf="@(path => path.Length == 0 ? "Choose a list" : path)" ValueChanged="ValueChanged" />
+
+@code {
+    [Parameter, EditorRequired] public required Scope Scope { get; set; }
+    [Parameter] public string Value { get; set; } = "";
+    [Parameter] public EventCallback<string> ValueChanged { get; set; }
+
+    private IEnumerable<string> Options => Scope.Lists().Select(list => list.Path).Prepend("");
+}

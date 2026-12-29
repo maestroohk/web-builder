@@ -1,0 +1,86 @@
+@page "/documents/{Id:guid}"
+@implements IDisposable
+@inject Workspace<PdfTemplate> Documents
+
+@if (_session is null)
+{
+    <Missing What="document" />
+    return;
+}
+
+<PageTitle>@_session.Document.Name · WebBuilder</PageTitle>
+<Shortcuts Session="_session" />
+
+<div class="studio studio-pdf">
+    <StudioBar Session="_session">
+        <Btn Icon="external" Href="@PdfEndpoints.PdfUrl(Id)" Target="_blank">Open PDF</Btn>
+        <Btn Icon="@(_showCode ? "eye" : "code")" Primary OnClick="() => _showCode = !_showCode">@(_showCode ? "Design" : "Code")</Btn>
+    </StudioBar>
+
+    @if (_showCode)
+    {
+        <PdfCode Session="_session" />
+    }
+    else
+    {
+        <aside class="side side-left">
+            <Segmented Label="Left panel" Options="Enum.GetValues<LeftPanel>()" @bind-Value="_left" />
+            @if (_left == LeftPanel.Blocks)
+            {
+                <BlocksPanel Session="_session" />
+            }
+            else
+            {
+                <DataPanel Session="_session" />
+            }
+        </aside>
+        <PdfCanvas Session="_session" />
+        <aside class="side side-right">
+            <Segmented Label="Right panel" Options="Enum.GetValues<RightPanel>()" @bind-Value="_right" />
+            @if (_right == RightPanel.Page)
+            {
+                <PagePanel Session="_session" />
+            }
+            else
+            {
+                <BlockPanel Session="_session" />
+            }
+        </aside>
+    }
+</div>
+
+@code {
+    private enum LeftPanel { Blocks, Data }
+
+    private enum RightPanel { Page, Block }
+
+    private EditorSession<PdfTemplate>? _session;
+    private LeftPanel _left;
+    private RightPanel _right;
+    private string? _selection;
+    private bool _showCode;
+
+    [Parameter] public Guid Id { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        Dispose();
+        _session = Documents.Find(Id);
+        if (_session is not null) _session.Changed += FollowSelection;
+    }
+
+    /// <summary>Selecting a block opens its settings.</summary>
+    private void FollowSelection() => _ = InvokeAsync(() =>
+    {
+        if (_session!.Selection == _selection) return;
+        _selection = _session.Selection;
+        if (_selection is null) return;
+        _right = RightPanel.Block;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        if (_session is not null) _session.Changed -= FollowSelection;
+    }
+}

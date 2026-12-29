@@ -1,0 +1,16 @@
+<label class="field">
+    <span class="field-label">@Label</span>
+    <input type="number" min="@Min" max="@Max" value="@Value" placeholder="@Placeholder" @onchange="Change" />
+</label>
+
+@code {
+    [Parameter, EditorRequired] public required string Label { get; set; }
+    [Parameter] public int? Value { get; set; }
+    [Parameter] public int Min { get; set; }
+    [Parameter] public int Max { get; set; } = 1000;
+    [Parameter] public string? Placeholder { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+
+    private Task Change(ChangeEventArgs args) =>
+        int.TryParse(args.Value?.ToString(), out var value) ? ValueChanged.InvokeAsync(Math.Clamp(value, Min, Max)) : Task.CompletedTask;
+}

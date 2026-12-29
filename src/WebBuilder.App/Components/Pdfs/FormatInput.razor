@@ -1,0 +1,14 @@
+<div class="field-row">
+    <NumberInput Label="Size" Value="Format.Size" Min="4" Max="120" Placeholder="Page" ValueChanged="value => Changed.InvokeAsync(format => format.Size = value)" />
+    <SelectInput T="BlockColor" Label="Colour" Options="Enum.GetValues<BlockColor>()" Value="Format.Color" ValueChanged="color => Changed.InvokeAsync(format => format.Color = color)" />
+</div>
+<Segmented T="Align" Label="Alignment" Options="Enum.GetValues<Align>()" Value="Format.Align" ValueChanged="align => Changed.InvokeAsync(format => format.Align = align)" />
+<div class="field-row">
+    <CheckInput Label="Bold" Value="Format.Bold" ValueChanged="on => Changed.InvokeAsync(format => format.Bold = on)" />
+    <CheckInput Label="Italic" Value="Format.Italic" ValueChanged="on => Changed.InvokeAsync(format => format.Italic = on)" />
+</div>
+
+@code {
+    [Parameter, EditorRequired] public required TextFormat Format { get; set; }
+    [Parameter] public EventCallback<Action<TextFormat>> Changed { get; set; }
+}

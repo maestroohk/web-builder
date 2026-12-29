@@ -1,0 +1,99 @@
+@* The rendered pages, with an invisible button over every block. *@
+@inherits SessionComponent<PdfTemplate>
+@inject PreviewService Previews
+
+<div class="stage pages" data-busy="@_busy">
+    @if (_preview is null)
+    {
+        <p class="hint" role="status">Drawing the pages…</p>
+    }
+    @if (_preview?.Result.Error is { } error)
+    {
+        <p class="notice" role="alert">@error</p>
+    }
+    @if (_preview is { } preview)
+    {
+        var issues = preview.Result.Issues.Where(issue => issue.BlockId is not null).DistinctBy(issue => (issue.BlockId, issue.Message)).ToList();
+        @if (issues.Count > 0)
+        {
+            <details class="notice" open="@(issues.Count <= 3)">
+                <summary>@(issues.Count == 1 ? "One thing does" : $"{issues.Count} things do") not match your data</summary>
+                @foreach (var issue in issues)
+                {
+                    <button type="button" @onclick="() => Session.Select(issue.BlockId)">@issue.Message</button>
+                }
+            </details>
+        }
+        @foreach (var (index, page) in preview.Result.Pages.Index())
+        {
+            <div class="page" style="@Css($"--w: {page.Width}; aspect-ratio: {page.Width} / {page.Height}")">
+                <img src="@preview.PageUrl(index)" alt="Page @(index + 1)" />
+                @foreach (var spot in preview.Result.Positions.Where(spot => spot.Page == index + 1).OrderByDescending(spot => spot.Width * spot.Height))
+                {
+                    <button type="button" class="hotspot" aria-label="Select block" data-selected="@(spot.BlockId == Session.Selection)"
+                            style="@Css($"left: {spot.X / page.Width:P3}; top: {spot.Y / page.Height:P3}; width: {spot.Width / page.Width:P3}; height: {spot.Height / page.Height:P3}")"
+                            @onclick="() => Session.Select(spot.BlockId)"></button>
+                }
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(120);
+
+    private PreviewService.Preview? _preview;
+    private CancellationTokenSource? _pending;
+    private string? _rendered;
+    private bool _busy;
+
+    // Not while prerendering: that component is thrown away before anyone sees its preview.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender) Schedule();
+    }
+
+    protected override void OnSessionChanged() => Schedule();
+
+    /// <summary>Renders off the UI thread. A newer edit replaces one still waiting; selection changes render nothing.</summary>
+    private void Schedule()
+    {
+        var snapshot = JsonDocumentStore<PdfTemplate>.Serialize(Document);
+        if (snapshot == _rendered) return;
+        _rendered = snapshot;
+
+        _pending?.Cancel();
+        _pending = new();
+        _busy = true;
+        _ = Render(snapshot, _pending.Token);
+    }
+
+    private async Task Render(string snapshot, CancellationToken cancelled)
+    {
+        try
+        {
+            await Task.Delay(Debounce, cancelled);
+            var preview = await Task.Run(() => Previews.Render(JsonDocumentStore<PdfTemplate>.Deserialize(snapshot)), cancelled);
+            if (cancelled.IsCancellationRequested) return;
+            await InvokeAsync(() =>
+            {
+                // Keep the last good pages on screen while the data has a mistake in it.
+                _preview = preview.Result is { Error: not null, Pages.Count: 0 } && _preview is { Result.Pages.Count: > 0 } last
+                    ? last with { Result = last.Result with { Error = preview.Result.Error } }
+                    : preview;
+                _busy = false;
+                StateHasChanged();
+            });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private static string Css(FormattableString style) =>
+        style.ToString(System.Globalization.CultureInfo.InvariantCulture).Replace(" %", "%");
+
+    public override void Dispose()
+    {
+        _pending?.Cancel();
+        base.Dispose();
+    }
+}
