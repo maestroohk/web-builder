@@ -9,6 +9,11 @@ public abstract class MarkupPrinter(ExportPlan plan, CodeWriter code)
 {
     private const int MaxTagLength = 110;
 
+    private readonly HashSet<string> _used = [];
+
+    /// <summary>Names of the shared components printed so far.</summary>
+    public IReadOnlySet<string> UsedComponents => _used;
+
     protected CodeWriter Code => code;
 
     public void Print(Node node, Owner owner)
@@ -17,7 +22,7 @@ public abstract class MarkupPrinter(ExportPlan plan, CodeWriter code)
         {
             case Element element: PrintElement(element, owner); break;
             case Use use: PrintUse(use, owner); break;
-            case Glyph glyph: code.Line($"<Icon {Argument("Name", glyph.Name, owner)} {ClassAttribute("Class", glyph.Class, [])} />"); break;
+            case Glyph glyph: PrintGlyph(glyph, owner); break;
             case When choice: PrintWhen(choice, owner); break;
             case Each each: PrintEach(each, owner.Enter(each.List), Expression(each.List, owner)); break;
             default: code.Line(Inline(node, owner)); break;
@@ -78,8 +83,15 @@ public abstract class MarkupPrinter(ExportPlan plan, CodeWriter code)
         }
     }
 
+    private void PrintGlyph(Glyph glyph, Owner owner)
+    {
+        _used.Add("Icon");
+        code.Line($"<Icon {Argument("Name", glyph.Name, owner)} {ClassAttribute("Class", glyph.Class, [])} />");
+    }
+
     private void PrintUse(Use use, Owner owner)
     {
+        _used.Add(use.Component);
         var parts = new List<string> { "<" + use.Component };
         parts.AddRange(ExtraAttributes(use, owner));
         foreach (var argument in use.Arguments)

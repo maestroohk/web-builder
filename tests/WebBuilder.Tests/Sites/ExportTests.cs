@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using WebBuilder.Core.Common;
 using WebBuilder.Core.Sites;
 using WebBuilder.Core.Sites.Catalog;
@@ -42,6 +43,16 @@ public class ExportTests
         Assert.Contains("{content.items.map((item, index) => (", section);
         Assert.Contains("<FeatureCard key={index} icon={item.icon}", section);
         Assert.Contains("import { FeatureCard } from \"../shared/feature-card\";", section);
+    }
+
+    [Fact]
+    public void Next_components_import_everything_they_use()
+    {
+        foreach (var file in SiteExporter.Export(KitchenSink(), ExportTarget.NextJs).Where(file => file.Path.EndsWith(".tsx")))
+        {
+            foreach (Match tag in Regex.Matches(file.Content, @"<([A-Z]\w+)\s"))
+                Assert.Contains($"import {{ {tag.Groups[1].Value} }}", file.Content);
+        }
     }
 
     [Fact]

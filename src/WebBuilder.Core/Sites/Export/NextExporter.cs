@@ -47,12 +47,12 @@ public sealed class NextExporter(Site site) : SiteExporter(site)
     protected override CodeFile Component(Owner owner, Node template)
     {
         var body = new CodeWriter();
-        using (body.Indent()) using (body.Indent()) new TsxPrinter(Plan, body).PrintRoot(template, owner);
+        var printer = new TsxPrinter(Plan, body);
+        using (body.Indent()) using (body.Indent()) printer.PrintRoot(template, owner);
 
         var code = new CodeWriter();
         var printed = body.ToString();
-        var imports = ComponentCatalog.All.Select(component => component.Name).Append("Icon")
-            .Where(name => printed.Contains($"<{name} ", StringComparison.Ordinal))
+        var imports = printer.UsedComponents.Order(StringComparer.Ordinal)
             .Select(name => Import(name, owner.IsSection ? "../shared" : "."))
             .ToList();
         var contentType = owner.IsSection ? ContentType(owner.Name[..^"Section".Length]) : null;
@@ -178,6 +178,7 @@ public sealed class NextExporter(Site site) : SiteExporter(site)
               "compilerOptions": {
                 "target": "ES2022",
                 "lib": ["dom", "dom.iterable", "esnext"],
+                "allowJs": true,
                 "strict": true,
                 "noEmit": true,
                 "skipLibCheck": true,
@@ -190,7 +191,7 @@ public sealed class NextExporter(Site site) : SiteExporter(site)
                 "incremental": true,
                 "plugins": [{ "name": "next" }]
               },
-              "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+              "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
               "exclude": ["node_modules"]
             }
 
